@@ -30,6 +30,10 @@ from picomuon_common import (
 )
 
 PROCESS_NAME = "GetDataRaw.py"
+# A healthy detector emits several events per second; a long silent interval with the
+# port still open means the device has stalled without a serial error. Force a logged
+# reconnect rather than looping quietly forever.
+NO_DATA_TIMEOUT_SECONDS = 300.0
 
 
 def parse_and_validate_line(line_str: str) -> Optional[tuple[str, str, int, int, int, int, float, float, str]]:
@@ -169,11 +173,17 @@ def _collect(detector_label: Optional[str], files: ExitStack) -> None:
 
                 log_message(process_name, f"Connected to serial port {serial_port}")
                 reconnect_delay = 2.0  # Reset backoff on successful connection
+                last_data_monotonic = time.monotonic()
 
                 while True:
                     raw_bytes = ser.readline()
                     if not raw_bytes:
+                        if time.monotonic() - last_data_monotonic >= NO_DATA_TIMEOUT_SECONDS:
+                            raise serial.SerialException(
+                                f"no data received for {NO_DATA_TIMEOUT_SECONDS:.0f} seconds"
+                                " while the port stayed open")
                         continue
+                    last_data_monotonic = time.monotonic()
 
                     now = utc_now()
                     now_day_str = now.strftime("%Y-%m-%d")

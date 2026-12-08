@@ -1159,7 +1159,7 @@ Password = your-password
 This file is ignored by Git. On the Raspberry Pi, restrict it to the installation
 owner with `chmod 600 config/NMDB.ini`; do not put credentials in the request URL,
 shell command, or logs. When the file is present the neutron downloader uses HTTP
-Basic authentication against `https://nest.nmdb.eu/` and logs that stored
+Basic authentication against `https://www.nmdb.eu/` and logs that stored
 credentials are in use; deleting the file returns the downloader to anonymous
 access on the next run.
 

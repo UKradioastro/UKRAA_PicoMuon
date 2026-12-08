@@ -28,7 +28,9 @@ tables = {"e": "corr_for_efficiency",
           "u": "uncorrected",
           "p": "pressure_mbar"}
 
-NEST_URL = "https://nest.nmdb.eu/draw_graph.php?wget=1"
+# NMDB moved public NEST retrieval to www.nmdb.eu/nest (July 2025 news item);
+# the old nest.nmdb.eu host now requires an account for all access.
+NEST_URL = "https://www.nmdb.eu/nest/draw_graph.php?wget=1"
 
 # --------------------------------------------------------------------------
 def dates(dt):

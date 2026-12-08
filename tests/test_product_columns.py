@@ -311,12 +311,12 @@ class ProductColumnTests(unittest.TestCase):
         self.assertEqual(written, path)
         opener.open.assert_called_once()
         request_url = opener.open.call_args.args[0]
-        self.assertTrue(request_url.startswith("https://nest.nmdb.eu/draw_graph.php?"))
+        self.assertTrue(request_url.startswith("https://www.nmdb.eu/nest/draw_graph.php?"))
         self.assertNotIn("test-user", request_url)
         self.assertNotIn("test%password", request_url)
         handler = opener.open.call_args.kwargs
         self.assertEqual(handler["timeout"], 30)
-        self.assertIn("# Request: https://nest.nmdb.eu/draw_graph.php?", path.read_text())
+        self.assertIn("# Request: https://www.nmdb.eu/nest/draw_graph.php?", path.read_text())
         self.assertEqual(
             load_neutrons(path),
             ({"00:00": 98.388, "23:59": 97.972}, "OULU"),

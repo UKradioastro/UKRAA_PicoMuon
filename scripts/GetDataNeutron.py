@@ -14,7 +14,7 @@ import nest
 
 PROCESS_NAME = "GetDataNeutron.py"
 DOWNLOAD_TIMEOUT_SECONDS = 30
-NEST_ORIGIN = "https://nest.nmdb.eu"
+NEST_ORIGIN = "https://www.nmdb.eu"
 NEST_COLUMNS = ("start_date_time", "RPRESS", "RUNCORR", "RCORR_P", "RCORR_E")
 
 

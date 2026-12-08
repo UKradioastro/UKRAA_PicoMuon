@@ -2,6 +2,7 @@ from contextlib import contextmanager
 import csv
 from datetime import date, datetime, timezone
 import io
+from itertools import count
 import json
 import os
 from pathlib import Path
@@ -213,6 +214,40 @@ class DetectorTests(unittest.TestCase):
                 GetDataRaw.main("East")
         serial_mock.assert_not_called()
         self.assertFalse((self.base / "data").exists())
+
+    def test_silent_open_port_trips_no_data_watchdog_and_reconnects(self):
+        """A stalled device that returns endless empty reads must force a logged reconnect."""
+        connection = MagicMock()
+        connection.__enter__.return_value = connection
+        connection.readline.return_value = b""
+        with patch.object(GetDataRaw, "get_base_path", return_value=self.base), \
+                patch.object(GetDataRaw.serial, "Serial", return_value=connection), \
+                patch.object(GetDataRaw, "utc_now", return_value=self.now), \
+                patch.object(GetDataRaw, "verify_usb_identity", return_value={}), \
+                patch.object(GetDataRaw.time, "monotonic", side_effect=count(0.0, 301.0)), \
+                patch.object(GetDataRaw.time, "sleep", side_effect=KeyboardInterrupt), \
+                patch("sys.stdout", new_callable=io.StringIO) as out, \
+                patch("sys.stderr", new_callable=io.StringIO) as err:
+            with self.assertRaises(KeyboardInterrupt):
+                GetDataRaw.main("East")
+        self.assertIn("no data received for 300 seconds", out.getvalue() + err.getvalue())
+
+    def test_slow_but_live_stream_does_not_trip_the_watchdog(self):
+        """Empty reads inside the timeout keep waiting; data resets the quiet clock."""
+        connection = MagicMock()
+        connection.__enter__.return_value = connection
+        connection.readline.side_effect = [b"startup\n", b"", PAYLOAD.encode(), b"", KeyboardInterrupt]
+        with patch.object(GetDataRaw, "get_base_path", return_value=self.base), \
+                patch.object(GetDataRaw.serial, "Serial", return_value=connection), \
+                patch.object(GetDataRaw, "utc_now", return_value=self.now), \
+                patch.object(GetDataRaw, "verify_usb_identity", return_value={}), \
+                patch.object(GetDataRaw.time, "monotonic", side_effect=count(0.0, 100.0)), \
+                patch("sys.stdout", new_callable=io.StringIO), \
+                patch("sys.stderr", new_callable=io.StringIO) as err:
+            with self.assertRaises(KeyboardInterrupt):
+                GetDataRaw.main("East")
+        self.assertNotIn("no data received", err.getvalue())
+        self.assertEqual(len(self.rows("East")), 1)
 
     def test_missing_named_legacy_settings_do_not_block_another_unit(self):
         legacy = self.config / "legacy.ini"
