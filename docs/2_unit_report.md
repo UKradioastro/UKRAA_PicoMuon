@@ -1,9 +1,9 @@
 # Two-plus detectors on one Raspberry Pi: implementation and test report
 
 **Project:** UKRAA PicoMuon  
-**Report date:** 30 October 2026; addenda added 1, 10 and 14 November 2026  
-**Evidence cut-off:** 30 October 2026, 12:11 UTC; addendum evidence to 14 November 2026, about 16:12 UTC  
-**Status:** Three named collectors running on one Raspberry Pi; scheduled daily processing for all three, weekly log rotation in both roots, NMDB downloads, Unit_2 weekly and Unit_1 month products, detailed reboot acceptance, live swapped ACM enumeration and first three-unit scheduled acceptance all verified (sections 16-19); consolidation remains open.
+**Report date:** 30 October 2026; addenda added 1, 10 and 14 November and 9 December 2026  
+**Evidence cut-off:** 30 October 2026, 12:11 UTC; addendum evidence to 9 December 2026, about 09:47 UTC  
+**Status:** Three named collectors running on one Raspberry Pi; all live acceptance gates verified (sections 16-19); a three-week unattended stability review found and fixed an NMDB host migration, a silent collector-stall defect and a power-supply fault (section 20); consolidation remains open.
 
 ## 1. Executive summary
 
@@ -22,7 +22,7 @@ The principal results are:
 - The verified two-file optimization was deployed to both live installations after backup, fault-injection tests, native Linux rehearsal and separate approval. Neither collector was restarted.
 - Unit_2's 29 October daily products were seeded and checked. Its incorrect pilot weather coordinates were corrected with approval. A separate **01:30 host-local** daily job now explicitly selects Unit_2, leaving Unit_1's existing **01:15** job unchanged.
 
-**Still pending:** Unit_2 month acceptance (history gate expected around 26 November), Unit_3 week/month history (about 18 November and 9 December), all units' 90-day acceptance, live deployment of the credential-optional NMDB downloader, and any final consolidation/full-installer acceptance. The first Unit_2 scheduled runs, both weekly log rotations, authenticated NMDB downloads, the first Unit_2 weekly and Unit_1 month products, the verified reboot acceptance, live swapped ACM enumeration, Unit_3 activation and the first three-unit scheduled acceptance (122 seconds combined against the agreed 180-second target) are recorded in sections 16-19. Passing software and continuity tests does not establish detector efficiency, calibration or scientific accuracy.
+**Still pending:** Unit_3 month acceptance (history gate expected about 11 December after its late-November outage), Unit_1 90-day acceptance (about 30 December), later 90-day gates for Unit_2 and Unit_3, the separate live ADC-title deployment check, and any final consolidation/full-installer acceptance. All live operational gates through the first three-unit scheduled acceptance, plus the three-week stability review with its findings and fixes, are recorded in sections 16-20. Passing software and continuity tests does not establish detector efficiency, calibration or scientific accuracy.
 
 ## 2. Scope, evidence and acceptance rules
 
@@ -676,3 +676,39 @@ Unit_3 produced complete daily products for 12 and 13 November (24/24 hours, zer
 ### 19.4 Position after this addendum
 
 Closed: three simultaneously active named collectors, three-unit reset isolation, scheduled three-unit throughput within target, and Unit_3's independent raw/status/log/product/publication namespaces. Open: Unit_3 week (about 18 November) and month (about 9 December) history; Unit_2 month (about 26 November); all units' 90-day history; the 13 November neutron backfill; live deployment of the credential-optional NMDB downloader and credential retirement; the live ADC-title check; and consolidation into one production root with a single shared nightly download, which remains the final gate requiring its own plan and approval.
+
+## 20. Addendum: three-week stability review, findings and corrections, 14 November-9 December
+
+Added 9 December 2026. Evidence: operator-pasted output from the 8 December review and remediation session (about 12:56-15:35 UTC), independent endpoint probes from the development environment, and the 9 December first-clean-night confirmation. This section records a deliberately unattended three-week operating period and everything it exposed.
+
+### 20.1 Three-week verdict
+
+The platform ran every one of the period's scheduled jobs on time: four Sunday rotations in both roots (15, 22, 29 November, 6 December, covering all three detector log directories), nightly processing for all three units, and zero local processing or publication failures. All failures in the period were external or hardware, every one recorded honestly and failed closed. The operational weakness was visibility: two significant problems ran for days or weeks before this review noticed them, confirming the section 14.4 alerting gap with live evidence.
+
+Explained events, closed with operator confirmation: a roughly one-hour whole-Pi gap on **17 November** (domestic power failure; all three units 23/24 hours, honestly recorded); a deliberate **28 November** workroom repositioning with Pi reboot, after which all three units' T/B singles run about 10% higher with coincidence rates unchanged - a position-dependent background change, recorded here so the 29 November step in every singles series is annotated, not anomalous.
+
+### 20.2 NMDB host migration: 22 missing days, root cause and fix
+
+Nightly neutron downloads failed from 13 November onward: NMDB archive lag (13-15 November, fail-closed exactly as designed), then **`Unauthorized` every night from 20 November to 8 December** in both roots. Root cause, established by independent probes: NMDB moved public NEST retrieval to `https://www.nmdb.eu/nest/` (their July 2025 notice) and the configured `nest.nmdb.eu` host now returns HTTP 401 for **all** anonymous access. The downloader had therefore only ever worked through the temporary account (3-19 November); when NMDB deactivated that account, nothing could succeed against the old host, with or without credentials. The 19-night failure streak sat fully recorded in the error logs with nobody looking - the clearest alerting-gap evidence yet.
+
+Fixes, all verified live on 8 December: the repository downloader already made `NMDB.ini` optional (anonymous by default); [nest.py](../scripts/nest.py) and [GetDataNeutron.py](../scripts/GetDataNeutron.py) now target `www.nmdb.eu/nest/`; both roots were updated and hash-verified, both credential files deleted, and an anonymous test returned a complete day in about one second. The **22-day neutron gap** (13-15, 19-30 November, 1-7 December) was then backfilled: downloads into both roots, followed by per-day reprocessing of 22 Unit_1, 22 Unit_2 and 19 Unit_3 days (excluding Unit_3's three no-raw days). An initial rerun processed only one day because a shell variable did not survive between steps; verification counts caught it and the completed loops were confirmed at 23/23/38 daily completions (the Unit_3 block ran twice, idempotently). Backfilled day and period products carry genuine OULU values with event totals unchanged.
+
+### 20.3 Silent collector stall: Unit_3 outage and the no-data watchdog
+
+Unit_3 recorded nothing from about 16:00 on **24 November** until the operator's intervention and reboot on **28 November** (12:31/12:46 UTC) - about 3.5 days, wholly missing from raw data, while Units 1-2 ran normally. Forensics showed the defining defect: **no log entries at all** during the outage - no serial error, no identity retries - unlike every previous USB event. The collector's reconnect machinery only triggered on errors; an open port delivering endless empty reads looped silently forever. The 25-27 November days are permanently absent and correctly preserved as missing; Unit_3's month gate slipped accordingly (now expected about 11 December).
+
+Repository fix with regression tests: [GetDataRaw.py](../scripts/GetDataRaw.py) now raises a logged serial error after **five minutes** of empty reads on an open port, re-entering the existing verified reconnect path; a slow-but-live stream does not trip it. Deployed to both roots and live on all three collectors since the 8 December reboot.
+
+### 20.4 Power-supply fault and the Unit_3 sensor recovery
+
+Nightly runtimes had tripled (combined 337 seconds on 8 December against the 180-second target), isolated by per-stage log timing to a uniform roughly threefold `ProcessDaily` slowdown on all three units beginning after the 28 November repositioning. The Pi then showed a live **low-power warning**; the operator replaced the power supply on 8 December. Post-change: `throttled=0x0`, 38.4 C, and the 9 December night back to **52+46+38 = 136 seconds combined**.
+
+Unit_3's temperature/pressure readings had been an impossible 0.0/0.0 since partway through 17 November - a firmware sensor-initialisation failure caused by the power-cut brownout, as the operator suspected. A physical reset on 8 December restored real readings instantly (about 10 seconds' gap, same collector PID), and the values **survived the subsequent full power cycle**, so the failure is brownout-specific, not a cold-boot defect. The 18 November-8 December Unit_3 environmental values are permanently invalid zeros in the raw record; QC accepted them silently, which remains an open consideration (flagging physically impossible sensor values was reviewed and deferred).
+
+### 20.5 Confirmation night, 9 December
+
+All three jobs fired and completed with **zero failures in both roots - the first fully clean night since 19 November and the first ever with three units**: anonymous NMDB downloads of 1,440 rows in about one second in each root, Unit_1 52 seconds, Unit_2 46 seconds, Unit_3 38 seconds, combined 136 seconds within the 180-second target, on the new power supply with the watchdog collector code live.
+
+### 20.6 Position and consolidation inputs
+
+Open gates: Unit_3 month (about 11 December); Unit_1 90-day (59/90 on 8 December, eligible about 30 December); Unit_2 and Unit_3 90-day later; the live ADC-title check; consolidation. This review also fixed the consolidation plan's requirements from live evidence: **one shared nightly download per Pi** (operator decision, already partially realised through Unit_3's stored-input job); **failure alerting**, because two multi-week problems ran unnoticed despite perfect logging; **disk retention policy**, with the card at 67% and roughly two months' headroom at about 143 MB/day; and the deferred impossible-sensor-value QC flag. Disposal of the root-owned product files created by sudo-driven backfill runs was advised (ownership normalisation); the nightly root-driven production chain is unaffected either way.
