@@ -3,7 +3,7 @@
 **Project:** UKRAA PicoMuon  
 **Report date:** 30 October 2026; addenda added 1, 10 and 14 November and 9 December 2026  
 **Evidence cut-off:** 30 October 2026, 12:11 UTC; addendum evidence to 9 December 2026, about 09:47 UTC  
-**Status:** Three named collectors running on one Raspberry Pi; all live acceptance gates verified (sections 16-19); a three-week unattended stability review found and fixed an NMDB host migration, a silent collector-stall defect and a power-supply fault (section 20); consolidation remains open.
+**Status:** Three named collectors running on one Raspberry Pi; all live acceptance gates verified (sections 16-19); a three-week unattended stability review found and fixed an NMDB host migration, a silent collector-stall defect and a power-supply fault (section 20); consolidation remains open, with a plan drafted and its operator decisions recorded on 9 December 2026 ([consolidation-plan.md](consolidation-plan.md)); phase-by-phase apply approval is still required.
 
 ## 1. Executive summary
 
@@ -406,7 +406,7 @@ The old status file was dated **October 20**, with old raw files for October 19/
 | Successful downloads plus combined runtime under 120 seconds | Met by live scheduled-run evidence on 10 November: fresh download-inclusive nightly runs of 45 s (Unit_1) plus 43 s (Unit_2), 88 s combined (section 17.4). The originally specified single isolated run was not separately performed |
 | Unit_2 full-week / month / 90-day acceptance | Week passed 5 November (section 17.2); month pending history (expected about 26 November); 90-day pending for both units |
 | Live swapped ACM enumeration / three active named collectors | Both passed: live renumbering on 10 November with a three-way ACM rotation and automatic dual recovery (section 18.3); three simultaneously active named collectors with scheduled three-unit acceptance on 12 November (section 19) |
-| Consolidated all-unit production rollout/full installer | Not accepted; requires a separate plan and approval |
+| Consolidated all-unit production rollout/full installer | Not accepted; requires a separate plan and approval (now drafted: [consolidation-plan.md](consolidation-plan.md)) |
 
 ## 14. Next steps to complete deployment
 
@@ -452,7 +452,7 @@ After the outstanding two-unit gates pass, seek separate authorization for Unit_
 
 Measure the actual three-unit processing/download/publication workload against an explicitly agreed target; two-unit timings do not certify three-unit capacity. Exercise live renumbering and selected boot/service transitions without sharing ports.
 
-For consolidation into one production root, define the final configured labels, historical source mapping, shared-download policy, schedules, web destinations and rollback boundary. Rehearse the full installer/service transition and real publication under that exact configuration. Do not run broad activation against a pilot listing three labels as a shortcut.
+For consolidation into one production root, define the final configured labels, historical source mapping, shared-download policy, schedules, web destinations and rollback boundary. Rehearse the full installer/service transition and real publication under that exact configuration. Do not run broad activation against a pilot listing three labels as a shortcut. (A draft plan meeting these requirements now exists: [consolidation-plan.md](consolidation-plan.md).)
 
 **Release decision:** approve a broader production rollout only when the required gates are evidenced, known limitations accepted explicitly, and preservation/recovery verified. Two active collectors and passing offline tests alone are insufficient.
 
@@ -712,3 +712,5 @@ All three jobs fired and completed with **zero failures in both roots - the firs
 ### 20.6 Position and consolidation inputs
 
 Open gates: Unit_3 month (about 11 December); Unit_1 90-day (59/90 on 8 December, eligible about 30 December); Unit_2 and Unit_3 90-day later; the live ADC-title check; consolidation. This review also fixed the consolidation plan's requirements from live evidence: **one shared nightly download per Pi** (operator decision, already partially realised through Unit_3's stored-input job); **failure alerting**, because two multi-week problems ran unnoticed despite perfect logging; **disk retention policy**, with the card at 67% and roughly two months' headroom at about 143 MB/day; and the deferred impossible-sensor-value QC flag. Disposal of the root-owned product files created by sudo-driven backfill runs was advised (ownership normalisation); the nightly root-driven production chain is unaffected either way.
+
+These requirements, the section 14.5 definition work and the implementation-plan UTC-day boundary rule are now drawn together in a separate consolidation plan ([consolidation-plan.md](consolidation-plan.md), 9 December 2026). Its operator decisions D1-D8 were recorded the same day, authorising the plan's development phase (C0); every later phase's apply step still requires its own separate approval.
